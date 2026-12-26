@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>单腿提踵跟练</title>
+    <link rel="icon" href="data:,">
+    <style>
+      :root {
+        color: #233d35;
+        background: #edf1ec;
+        font: 16px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+        --accent: #28624f;
+        --muted: #52665d;
+        --line: #d4ded6;
+        --surface: #fcfdfb;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      body { margin: 0; }
+      main { width: min(1060px, 100% - 36px); margin: 22px auto 32px; }
+      h1, h2, p { margin: 0; }
+      h1 { margin-bottom: 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
+      h2 { font-size: 1.16rem; }
+      .panel { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+      .trainer { display: grid; grid-template-columns: 1.06fr 1fr; overflow: hidden; }
+      .stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(ellipse at 55% 40%, #f1f7ee, #d9e8dd);
+      }
+      .stage svg { display: block; width: 100%; height: auto; }
+      .dashboard { padding: clamp(16px, 2.3vw, 26px); min-width: 0; align-self: center; }
+      .timer {
+        position: absolute;
+        top: 4%;
+        right: 4%;
+        width: 39%;
+        max-width: 198px;
+        padding: 12px;
+        background: #fcfdfbd9;
+        border-radius: 14px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .side {
+        width: fit-content;
+        margin: 0 auto 6px;
+        padding: 2px 18px;
+        font-size: 1.45rem;
+        font-weight: 750;
+        border-radius: 8px;
+        background: var(--accent);
+        color: white;
+      }
+      .side[data-leg="右腿"] { background: #a8421f; }
+      .side:empty { display: none; }
+      .position, .cue { color: var(--muted); font-size: .85rem; }
+      .phase { margin: 5px 0; font-size: 1.35rem; font-weight: 750; line-height: 1.25; }
+      .seconds { margin: 4px 0; font-size: 2.65rem; font-weight: 750; line-height: 1; }
+      .unit { margin-left: .2em; font-size: .8rem; font-weight: 600; }
+      progress { display: block; margin-top: 7px; width: 100%; height: 7px; accent-color: var(--accent); }
+      .timer button { margin-top: 6px; min-height: 30px; padding: 2px 10px; color: var(--accent); font-size: .84rem; }
+      #skip-rest { border-color: var(--accent); font-weight: 650; }
+      #settings { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 15px; }
+      .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+      button, input, select { font: inherit; color: inherit; }
+      button {
+        min-height: 42px;
+        padding: 7px 15px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--surface);
+        cursor: pointer;
+      }
+      button.primary { min-width: 110px; border-color: var(--accent); color: white; background: var(--accent); font-weight: 700; }
+      button:disabled { opacity: .53; cursor: default; }
+      .sound { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+      .sound input { width: 1rem; height: 1rem; accent-color: var(--accent); }
+      .fields {
+        display: grid;
+        grid-template-columns: .8fr 1fr 1.2fr minmax(138px, 1.7fr);
+        gap: 8px;
+        margin: 0 0 14px;
+        padding: 0;
+        border: 0;
+        min-inline-size: 0;
+      }
+      .fields label { min-width: 0; display: grid; gap: 4px; color: var(--muted); font-size: .83rem; white-space: nowrap; }
+      .fields input, select { min-width: 0; width: 100%; min-height: 35px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: white; color: #233d35; }
+      .fields :disabled { background: #edf1ec; opacity: 1; }
+      :focus-visible { outline: 3px solid #b66a29; outline-offset: 2px; }
+      .guide img { display: block; width: min(100%, 320px); margin: 12px auto 16px; height: auto; border-radius: 10px; }
+      .guide ol { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+      .guide li { display: grid; grid-template-columns: 4.2em 1fr; gap: 12px; color: var(--muted); font-size: .94rem; line-height: 1.65; }
+      .guide strong { color: var(--accent); }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+      @media (max-width: 910px) {
+        .fields { grid-template-columns: 1fr 1fr; }
+        .timer { padding: 9px; }
+        .position, .cue { font-size: .76rem; }
+        .phase { font-size: 1.12rem; }
+        .side { font-size: 1.22rem; }
+        .seconds { font-size: 2rem; }
+      }
+      @media (max-width: 780px) {
+        main { margin-top: 12px; width: min(520px, 100% - 20px); }
+        h1 { margin-bottom: 10px; }
+        .trainer { grid-template-columns: 1fr; }
+        .dashboard { display: flex; flex-direction: column-reverse; }
+        #settings { margin: 0 0 16px; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--line); }
+        .timer { top: 3%; right: 3%; width: 42%; }
+      }
+      @media (max-width: 460px) {
+        .timer { padding: 6px; top: 2%; }
+        .cue { display: none; }
+        .side { margin-bottom: 2px; padding-block: 0; }
+        .phase { margin-block: 2px; font-size: 1rem; }
+        .seconds { margin-block: 2px; font-size: 1.75rem; }
+        progress, .timer button { margin-top: 3px; }
+      }
+      @media (max-width: 380px) {
+        main { width: calc(100% - 22px); }
+        .dashboard { padding: 12px; }
+        .controls { gap: 5px; font-size: .9rem; }
+        .controls button { min-width: 0; padding-inline: 9px; }
+        .fields { gap: 5px; }
+        .position { font-size: .7rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>单腿提踵跟练</h1>
+      <section class="panel trainer" aria-label="跟练">
+        <div class="stage">
+          <svg viewBox="20 0 490 510" role="img" aria-label="单腿提踵动态示范。手扶墙，前脚掌踩稳台阶边缘，脚跟下沉后抬高。右下角放大脚部动作。">
+            <defs>
+              <clipPath id="lens"><circle cx="382" cy="408" r="68"/></clipPath>
+              <linearGradient id="shirt" x2="1" y2="1">
+                <stop stop-color="#367d70"/><stop offset="1" stop-color="#174d46"/>
+              </linearGradient>
+            </defs>
+            <path d="M55 49H77V479H55Z" fill="#c6d9ce"/>
+            <path d="M77 49V479M28 479H433" fill="none" stroke="#98b3a5" stroke-width="2"/>
+            <ellipse cx="148" cy="480" rx="98" ry="5" fill="#214c40" opacity=".09"/>
+            <g id="step">
+              <rect x="79" y="440" width="101" height="39" rx="3" fill="#668779"/>
+              <path d="M79 443H180" stroke="#315e50" stroke-width="6"/>
+              <path d="M180 440H275" stroke="#739487" stroke-width="1.5" stroke-dasharray="4 4"/>
+            </g>
+            <text x="129" y="467" text-anchor="middle" fill="white" font-size="15">台阶</text>
+            <g id="athlete">
+              <!-- The moving leg is drawn behind the straight supporting leg. -->
+              <path d="M227 215Q236 254 246 303L323 259" fill="none" stroke="#637d79" stroke-linejoin="round" stroke-linecap="round" stroke-width="30"/>
+              <g transform="rotate(-11 246 303)">
+                <path d="M310 267L322 299 337 293 327 261Z" fill="#edba90"/>
+                <path d="M324 260Q338 253 343 268L349 327Q341 334 334 325L324 298Q336 290 324 260" fill="#365452"/>
+                <path d="M341 262L350 327" stroke="#f8fcf6" stroke-width="5" stroke-linecap="round"/>
+              </g>
+              <path d="M208 192Q199 223 204 247L210 311Q205 331 212 359L215 408H235L241 338 239 312 253 226Q255 204 242 190Z" fill="#25443f"/>
+              <path d="M236 314Q252 336 237 377L230 402Q225 370 220 348Q215 318 236 314" fill="#dc6c37"/>
+              <path d="M217 405V422H233V405" fill="#efba8d"/>
+              <path d="M207 76L208 105 232 101 228 70Z" fill="#db9b71"/>
+              <path d="M197 49Q204 37 224 46Q243 54 230 75L220 87Q199 98 198 80L192 76 196 68Z" fill="#f1bd93"/>
+              <path d="M194 53Q185 40 206 37Q234 29 239 51Q245 62 230 81L220 76Q227 61 217 65L213 71 207 52Q195 59 194 53" fill="#203c39"/>
+              <circle cx="202" cy="65" r="1.8" fill="#213a36"/>
+              <path d="M208 96Q220 102 233 92Q255 103 252 145L248 187 254 205Q229 212 198 204L197 162Q181 118 208 96Z" fill="url(#shirt)"/>
+              <path d="M245 133Q233 165 238 197L204 200" fill="none" stroke="#448779" stroke-width="2"/>
+            </g>
+            <path id="arm" fill="none" stroke="#edb58b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+            <path id="sleeve" fill="none" stroke="#277061" stroke-width="31" stroke-linecap="round"/>
+            <path d="M96 147L84 144 80 120M86 142L80 135" fill="none" stroke="#edb58b" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+            <g id="shoe">
+              <g id="heel">
+                <path d="M178 440L177 426 214 409Q223 418 235 411Q243 421 240 436L236 440Z" fill="#183e39"/>
+                <path d="M181 437L238 437" stroke="#f9fcf7" stroke-width="5" stroke-linecap="round"/>
+                <path d="M192 421L198 428M201 417L207 425" stroke="#88b1a6" stroke-width="3"/>
+              </g>
+              <path d="M146 440Q141 430 154 428L181 424 183 440Z" fill="#183e39"/>
+              <path d="M146 437H182" stroke="#f9fcf7" stroke-width="5"/>
+              <circle cx="178" cy="438" r="4" fill="#f2ac54" stroke="white" stroke-width="1.5"/>
+            </g>
+            <circle cx="382" cy="408" r="70" fill="#f9fcf7" stroke="#abc5b7" stroke-width="2"/>
+            <g clip-path="url(#lens)">
+              <g transform="translate(360 421) scale(1.38) translate(-180 -440)">
+                <use href="#step"/>
+                <use href="#athlete"/>
+                <use href="#shoe"/>
+              </g>
+            </g>
+            <path id="direction" stroke="#bc5328" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" fill="none"/>
+          </svg>
+          <div class="timer">
+            <p class="side" id="side"></p>
+            <p class="position" id="position">动作演示</p>
+            <p class="phase" id="phase">准备开始</p>
+            <p class="seconds" aria-hidden="true"><span id="seconds">—</span><span class="unit">秒</span></p>
+            <p class="cue" id="cue">每组两侧做完后休息。</p>
+            <progress id="progress" max="1" value="0" aria-hidden="true"></progress>
+            <button type="button" id="demo-toggle">暂停演示</button>
+            <button type="button" id="skip-rest" hidden>跳过休息</button>
+          </div>
+          <p id="announcement" class="sr-only" role="status"></p>
+        </div>
+        <div class="dashboard">
+          <section class="guide" aria-labelledby="guide-title">
+            <h2 id="guide-title">动作要领</h2>
+            <img src="assets/images/exercises/single-leg-calf-raise.webp" width="320" height="160" alt="前脚掌踩住台阶边缘，左图脚跟下沉到台阶面以下，右图脚跟抬高。">
+            <ol>
+              <li><strong>踩稳台阶</strong>前脚掌踩在稳固的台阶边缘，脚跟悬空。一手轻扶墙，另一腿屈膝抬起。</li>
+              <li><strong>缓慢下放</strong>支撑腿自然伸直。脚跟慢慢沉到台阶面以下，小腿有轻微拉伸感就停住。</li>
+              <li><strong>抬高脚跟</strong>前脚掌向下推，脚跟平稳抬高。保持脚踝稳定，避免外翻或借力弹起。</li>
+            </ol>
+          </section>
+          <form id="settings">
+            <fieldset class="fields" id="volume" aria-label="训练参数">
+              <label>组数<input id="sets" type="number" min="1" max="20" value="4" required></label>
+              <label>每腿次数<input id="reps" type="number" min="1" max="60" value="12" required></label>
+              <label>组间歇（秒）<input id="rest" type="number" min="0" max="600" value="60" required></label>
+              <label>节奏（秒）
+                <select id="tempo" aria-label="节奏，依次为下放、底停、抬起、顶停的秒数">
+                  <option value="2-1-2-1">2-1-2-1（推荐）</option>
+                  <option value="2-0-1-1">2-0-1-1（力量）</option>
+                  <option value="3-2-3-1">3-2-3-1（温和）</option>
+                </select>
+              </label>
+            </fieldset>
+            <div class="controls">
+              <button class="primary" id="toggle" type="submit">开始</button>
+              <button id="reset" type="button" disabled>重置</button>
+              <label class="sound"><input id="sound" type="checkbox"> 阶段提示音</label>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+    <script>
+      const byId = (id) => document.getElementById(id);
+      const phases = [
+        { id: "lower", title: "慢慢下放", cue: "脚跟沉到台阶面以下", tone: 440 },
+        { id: "bottom", title: "底部停住", cue: "前脚掌踩稳。", tone: 540 },
+        { id: "raise", title: "抬起脚跟", cue: "前脚掌向下推", tone: 700 },
+        { id: "top", title: "顶端停住", cue: "保持身体稳定。", tone: 540 },
+      ];
+      const setupCue = "站稳，脚跟与台阶面齐平。";
+      const preparationSeconds = 3;
+      let timeline = [];
+      let total = 0;
+      let index = 0;
+      let elapsed = 0;
+      let startedAt = 0;
+      let frame = 0;
+      let mode = "demo";
+      let demoPaused = false;
+      let lastAnnouncement = "";
+      let audio;
+
+      // The forefoot stays on the edge. The ankle follows the heel around that pivot.
+      function drawPose(angle, direction) {
+        const radians = angle * Math.PI / 180;
+        const dx = 45 * (Math.cos(radians) - 1) + 20 * Math.sin(radians);
+        const dy = 45 * Math.sin(radians) - 20 * (Math.cos(radians) - 1);
+        byId("heel").setAttribute("transform", `rotate(${angle} 180 440)`);
+        byId("athlete").setAttribute("transform", `translate(${dx} ${dy})`);
+
+        // Solve the elbow position with a fixed wrist and equal-length arm segments.
+        const x = 220 + dx;
+        const y = 117 + dy;
+        const reachX = x - 96;
+        const reachY = y - 147;
+        const distance = Math.hypot(reachX, reachY);
+        const offset = Math.sqrt(78 ** 2 - (distance / 2) ** 2) / distance;
+        const elbowX = (x + 96) / 2 - reachY * offset;
+        const elbowY = (y + 147) / 2 + reachX * offset;
+        byId("arm").setAttribute("d", `M${x} ${y}L${elbowX} ${elbowY} 96 147`);
+        byId("sleeve").setAttribute("d", `M${x} ${y}l${(elbowX - x) * .43} ${(elbowY - y) * .43}`);
+        const arrows = {
+          lower: "M261 410V452m-8 -8 8 8 8 -8",
+          raise: "M261 452V410m-8 8 8 -8 8 8",
+        };
+        byId("direction").setAttribute("d", arrows[direction] || "");
+      }
+
+      function drawMovement(phase, progress) {
+        const high = -34;
+        const low = 15;
+        const ease = (p) => p * p * (3 - 2 * p);
+        let angle = 0;
+        if (phase === "lower") {
+          // Each leg starts level with the step. Subsequent repetitions start at the top.
+          const start = mode === "demo" || timeline[index - 1]?.phase === "top" ? high : 0;
+          angle = start + (low - start) * ease(progress);
+        }
+        else if (phase === "bottom") angle = low;
+        else if (phase === "raise") angle = low + (high - low) * ease(progress);
+        else if (phase === "top") angle = high;
+        drawPose(angle, mode === "paused" || (mode === "demo" && demoPaused) ? null : phase);
+      }
+
+      function makeTimeline(demo = false) {
+        const sets = byId("sets").valueAsNumber;
+        const reps = byId("reps").valueAsNumber;
+        const rest = byId("rest").valueAsNumber;
+        const durations = byId("tempo").value.split("-").map(Number);
+        const segments = [];
+        let end = 0;
+        const add = (seconds, title, position, cue, tone, side, phase = "prepare") => {
+          if (seconds === 0) return;
+          const start = end;
+          end += seconds * 1000;
+          segments.push({ start, end, title, position, cue, tone, side, phase });
+        };
+        const addRep = (position, side) => {
+          phases.forEach(({ id, title, cue, tone }, i) => add(durations[i], title, position, cue, tone, side, id));
+        };
+        if (demo) {
+          addRep("动作演示");
+          return segments;
+        }
+        for (let set = 1; set <= sets; set++) {
+          const group = `${set}/${sets} 组`;
+          if (set === 1) add(preparationSeconds, "准备开始", group, setupCue, 620, "左腿");
+          for (const side of ["左腿", "右腿"]) {
+            if (side === "右腿") add(preparationSeconds, "换腿准备", group, setupCue, 620, side);
+            for (let rep = 1; rep <= reps; rep++) {
+              addRep(`${group} · ${rep}/${reps} 次`, side);
+            }
+          }
+          if (set < sets) {
+            const next = `下一组 · 第 ${set + 1} / ${sets} 组`;
+            if (rest > 0) add(rest, "组间休息", next, "下一组从左腿开始。", 330, "", "rest");
+            else add(preparationSeconds, "换腿准备", next, setupCue, 620, "左腿");
+          }
+        }
+        return segments;
+      }
+
+      function write(id, value) {
+        const element = byId(id);
+        if (element.textContent !== value) element.textContent = value;
+      }
+
+      function unlockAudio() {
+        if (!byId("sound").checked || !window.AudioContext) return;
+        try {
+          audio ??= new AudioContext();
+          audio.resume().catch(() => {});
+        } catch {
+          byId("sound").checked = false;
+        }
+      }
+
+      function beep(frequency) {
+        if (!byId("sound").checked || audio?.state !== "running") return;
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+        const now = audio.currentTime;
+        tone.frequency.value = frequency;
+        volume.gain.setValueAtTime(.09, now);
+        volume.gain.exponentialRampToValueAtTime(.001, now + .15);
+        tone.connect(volume).connect(audio.destination);
+        tone.start(now);
+        tone.stop(now + .15);
+      }
+
+      function render() {
+        const segment = timeline[index];
+        const active = mode === "running" || mode === "paused";
+        const done = mode === "done";
+        const demo = mode === "demo";
+        const title = done ? "训练完成" : segment.title;
+        const position = done ? `已完成 ${byId("sets").value} 组` : segment.position;
+        const side = active ? segment.side : "";
+        const cue = mode === "paused" ? "计时已暂停。" :
+          done ? "慢慢放下脚跟。" : segment.cue;
+        const duration = segment.end - segment.start;
+        const ratio = (elapsed - segment.start) / duration;
+        drawMovement(done ? "done" : segment.phase, ratio);
+        byId("progress").value = ratio;
+        const resting = segment.phase === "rest";
+        const countdown = resting || segment.phase === "prepare";
+        const displayTime = countdown ? segment.end - elapsed : duration;
+        write("seconds", done ? "0" : String(Math.ceil(displayTime / 1000)));
+        const announcement = `${side}，${position}，${title}，${mode}，${demoPaused}`;
+        if (announcement === lastAnnouncement) return;
+        lastAnnouncement = announcement;
+        write("side", side);
+        byId("side").setAttribute("data-leg", side);
+        write("phase", title);
+        write("position", position);
+        write("cue", cue);
+        write("toggle", mode === "running" ? "暂停" : mode === "paused" ? "继续" : done ? "再练一次" : "开始跟练");
+        byId("demo-toggle").hidden = !demo;
+        byId("skip-rest").hidden = !resting;
+        write("demo-toggle", demoPaused ? "继续演示" : "暂停演示");
+        byId("reset").disabled = demo;
+        byId("volume").disabled = active;
+        write("announcement", demo ? "" : `${side}${position}，${title}${mode === "paused" ? "，已暂停" : ""}`);
+        if (mode === "running") beep(segment.tone);
+        if (done) beep(880);
+      }
+
+      function update(now) {
+        elapsed = Math.max(elapsed, now - startedAt);
+        if (mode === "demo" && elapsed >= total) {
+          elapsed %= total;
+          index = 0;
+        } else if (elapsed >= total) {
+          elapsed = total;
+          mode = "done";
+        }
+        while (index < timeline.length - 1 && elapsed >= timeline[index].end) index++;
+      }
+
+      function tick(now) {
+        update(now);
+        render();
+        if (mode === "running" || mode === "demo") frame = requestAnimationFrame(tick);
+      }
+
+      function pause() {
+        cancelAnimationFrame(frame);
+        update(performance.now());
+        if (mode === "running") mode = "paused";
+        render();
+      }
+
+      function preview() {
+        cancelAnimationFrame(frame);
+        mode = "demo";
+        timeline = makeTimeline(true);
+        total = timeline.at(-1).end;
+        index = 0;
+        elapsed = 0;
+        startedAt = performance.now();
+        render();
+        if (!demoPaused) frame = requestAnimationFrame(tick);
+      }
+
+      byId("demo-toggle").addEventListener("click", () => {
+        demoPaused = !demoPaused;
+        if (demoPaused) cancelAnimationFrame(frame);
+        else {
+          startedAt = performance.now() - elapsed;
+          frame = requestAnimationFrame(tick);
+        }
+        render();
+      });
+      byId("tempo").addEventListener("input", () => {
+        if (mode === "demo") preview();
+      });
+      byId("skip-rest").addEventListener("click", () => {
+        const rest = timeline[index];
+        if (rest.phase !== "rest") return;
+        // Anchor the full preparation countdown to the next set, even for short rests.
+        elapsed = rest.end - preparationSeconds * 1000;
+        timeline[index] = {
+          start: elapsed,
+          end: rest.end,
+          phase: "prepare",
+          title: "换腿准备",
+          side: "左腿",
+          position: rest.position,
+          cue: setupCue,
+          tone: 620,
+        };
+        startedAt = performance.now() - elapsed;
+        render();
+        byId("toggle").focus({ preventScroll: true });
+      });
+      byId("settings").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (mode === "running") {
+          pause();
+          return;
+        }
+        cancelAnimationFrame(frame);
+        unlockAudio();
+        if (mode !== "paused") {
+          timeline = makeTimeline();
+          total = timeline.at(-1).end;
+          index = 0;
+          elapsed = 0;
+        }
+        mode = "running";
+        startedAt = performance.now() - elapsed;
+        render();
+        frame = requestAnimationFrame(tick);
+      });
+      byId("reset").addEventListener("click", () => {
+        preview();
+        byId("toggle").focus();
+      });
+      byId("sound").addEventListener("change", unlockAudio);
+      if (!window.AudioContext) byId("sound").disabled = true;
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && mode === "running") pause();
+      });
+      preview();
+    </script>
+  </body>
+</html>

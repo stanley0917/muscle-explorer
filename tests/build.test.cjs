@@ -47,7 +47,8 @@ test("Portable build contains complete, CRC-valid UTF-8 archive entries", () => 
     false,
   );
   const embeddedImages = [
-    ...html.matchAll(/data:(image\/(?:png|webp));base64,([A-Za-z0-9+/=]+)/g),
+    ...html.match(/Object\.assign\(ASSETS, (\{[^\n]+\})\);/)[1]
+      .matchAll(/data:(image\/(?:png|webp));base64,([A-Za-z0-9+/=]+)/g),
   ];
   const assets = vm.runInNewContext(
     fs.readFileSync(path.join(root, "js/data.js"), "utf8") + "\nASSETS;",
@@ -62,6 +63,11 @@ test("Portable build contains complete, CRC-valid UTF-8 archive entries", () => 
       fs.readFileSync(path.join(root, filename)),
     );
   }
+  const practice = JSON.parse(html.match(/const CALF_PRACTICE_HTML = (.+);/)[1]);
+  const practiceImage = fs.readFileSync(path.join(root, assets.singleLegCalfRaise));
+  assert.ok(practice.includes('src="data:image/webp;base64,' + practiceImage.toString("base64") + '"'));
+  assert.ok(practice.includes("<title>单腿提踵跟练</title>"));
+  assert.ok(!/<script[^>]+src=|<img[^>]+src="(?!data:)/.test(practice));
   assert.ok(html.includes("设计人：Stanley"));
   assert.ok(html.includes("shareableSource"));
   assert.equal(bytes.readUInt32LE(offset), 0x02014b50);

@@ -9,6 +9,12 @@ const escapeHtml = (s) =>
   );
 const model = AtlasModel.createModel(EXERCISES, MUSCLES);
 const exerciseTotal = `${EXERCISES.length} 个动作`;
+const embeddedCalfPractice = typeof CALF_PRACTICE_HTML === "string";
+if (embeddedCalfPractice) {
+  $("#calf-practice-link").href = URL.createObjectURL(
+    new Blob([CALF_PRACTICE_HTML], { type: "text/html;charset=utf-8" }),
+  );
+}
 const purpose = (e) =>
   e.tag === "共用"
     ? { kind: "shared", short: "共用", label: "主训练 / 办公室运动" }
@@ -341,6 +347,8 @@ function shareableSource() {
   copy.querySelector("#count").textContent = exerciseTotal;
   copy.querySelector("#download-status").textContent = "";
   copy.querySelector("#download-source").removeAttribute("aria-busy");
+  if (embeddedCalfPractice)
+    copy.querySelector("#calf-practice-link").setAttribute("href", "#");
   return "<!DOCTYPE html>\n" + copy.outerHTML;
 }
 $("#download-source").addEventListener("click", (event) => {

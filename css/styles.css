@@ -498,6 +498,29 @@ h1 {
 .details .panel-head {
   flex: none;
 }
+.detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+#calf-practice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #edf3e9;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+#calf-practice-link:hover,
+#calf-practice-link:focus-visible {
+  text-decoration: underline;
+}
 #detail-content {
   padding: 14px 22px 24px;
   overflow: auto;

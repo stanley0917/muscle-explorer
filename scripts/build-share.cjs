@@ -40,6 +40,14 @@ async function build() {
       // Assign after declarations so data.js remains the sole data source.
       script += "\nObject.assign(ASSETS, " + JSON.stringify(assets) + ");\n";
     }
+    if (match[1] === "js/app.js") {
+      const practice = await read("single-leg-calf-raise-practice.html");
+      const pathname = context.assets.singleLegCalfRaise;
+      const source = `src="${pathname}"`;
+      if (!practice.includes(source)) throw new Error("Missing calf raise practice illustration");
+      const offlinePractice = practice.replace(source, `src="${assets.singleLegCalfRaise}"`);
+      script = "const CALF_PRACTICE_HTML = " + JSON.stringify(offlinePractice) + ";\n" + script;
+    }
     // A literal closing tag in a JS string must not terminate the HTML script.
     html = html.replace(
       match[0],

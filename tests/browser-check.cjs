@@ -78,8 +78,8 @@ async function main() {
       });
       await page.goto(pathToFileURL(path.join(root, filename)).href);
       await page.locator(".exercise-btn").first().waitFor();
-      assert.equal(await page.locator(".exercise-btn").count(), 26);
-      assert.equal(await page.locator("#count").textContent(), "26 个动作");
+      assert.equal(await page.locator(".exercise-btn").count(), 25);
+      assert.equal(await page.locator("#count").textContent(), "25 个动作");
       const layouts = [];
       for (const [width, height] of [
         [1920, 1080],
@@ -224,7 +224,7 @@ async function main() {
       await page.locator("#search").fill("不存在动作");
       assert.equal(await page.locator(".exercise-btn").count(), 0);
       await page.locator("#clear-search").click();
-      assert.equal(await page.locator(".exercise-btn").count(), 26);
+      assert.equal(await page.locator(".exercise-btn").count(), 25);
       await page.locator(".exercise-btn").first().focus();
       await page.keyboard.press("ArrowRight");
       assert.equal(await page.locator(":focus").getAttribute("data-id"), "e7");
@@ -236,8 +236,71 @@ async function main() {
       await page.locator('.exercise-btn[data-id="e24"]').click();
       assert.deepEqual(
         await page.locator(".training-plan dd").allTextContents(),
-        ["3 组 × 15–20 次", "1 组 × 15–25 次，保持轻松"],
+        ["4 组 × 每腿 12 次，组间歇 60 秒"],
       );
+      const practicePromise = page.waitForEvent("popup");
+      await page.locator("#calf-practice-link").click();
+      const practice = await practicePromise;
+      await practice.waitForLoadState();
+      assert.equal(await practice.title(), "单腿提踵跟练");
+      await practice.locator(".guide img").evaluate((img) => img.decode());
+      await practice.setViewportSize({ width: 1440, height: 960 });
+      await practice.locator("#phase", { hasText: "顶端停住" }).waitFor();
+      await practice.locator("#demo-toggle").click();
+      assert.equal(await practice.locator("#heel").getAttribute("transform"), "rotate(-34 180 440)");
+      await practice.screenshot({ path: path.join(output, edition + "-practice.png"), fullPage: true });
+      const guideBox = await practice.locator(".guide").boundingBox();
+      const stageBox = await practice.locator(".stage").boundingBox();
+      const timerBox = await practice.locator(".timer").boundingBox();
+      assert.ok(guideBox.x >= stageBox.x + stageBox.width - 1);
+      assert.ok(timerBox.x > stageBox.x + stageBox.width / 2);
+      assert.ok(timerBox.y + timerBox.height < stageBox.y + stageBox.height / 2);
+      assert.equal(await practice.locator("#tempo").inputValue(), "2-1-2-1");
+      await practice.setViewportSize({ width: 320, height: 640 });
+      const compactStage = await practice.locator(".stage").boundingBox();
+      const compactTimer = await practice.locator(".timer").boundingBox();
+      assert.ok(compactTimer.y + compactTimer.height < compactStage.y + compactStage.height * .43);
+      await practice.setViewportSize({ width: 1440, height: 960 });
+      await practice.locator("#reps").fill("1");
+      const checkPreparation = async () => {
+        for (const seconds of ["3", "2", "1"]) {
+          await practice.locator("#seconds", { hasText: seconds }).waitFor({ timeout: 1800 });
+          assert.equal(await practice.locator("#heel").getAttribute("transform"), "rotate(0 180 440)");
+          assert.equal(await practice.locator("#athlete").getAttribute("transform"), "translate(0 0)");
+          assert.equal(await practice.locator("#direction").getAttribute("d"), "");
+        }
+      };
+      await practice.locator("#toggle").click();
+      await checkPreparation();
+      await practice.waitForFunction(() =>
+        document.getElementById("phase").textContent === "慢慢下放" &&
+        document.getElementById("progress").value > 0.6,
+      );
+      assert.equal(await practice.locator("#seconds").textContent(), "2");
+      await practice.locator("#phase", { hasText: "底部停住" }).waitFor({ timeout: 12000 });
+      await practice.locator("#toggle").click();
+      assert.equal(await practice.locator("#heel").getAttribute("transform"), "rotate(15 180 440)");
+      assert.deepEqual(await practice.locator(".guide").boundingBox(), guideBox);
+      assert.equal(await practice.locator("#side").textContent(), "左腿");
+      await practice.screenshot({ path: path.join(output, edition + "-bottom.png"), fullPage: true });
+      await practice.setViewportSize({ width: 390, height: 844 });
+      await practice.screenshot({ path: path.join(output, edition + "-mobile.png"), fullPage: true });
+      await practice.locator("#toggle").click();
+      await practice.locator("#side", { hasText: "右腿" }).waitFor({ timeout: 7000 });
+      await practice.setViewportSize({ width: 1024, height: 768 });
+      await practice.screenshot({ path: path.join(output, edition + "-right.png"), fullPage: true });
+      await checkPreparation();
+      const skip = practice.locator("#skip-rest");
+      await skip.waitFor({ timeout: 12000 });
+      await practice.screenshot({ path: path.join(output, edition + "-rest.png"), fullPage: true });
+      await skip.click();
+      assert.equal(await skip.isVisible(), false);
+      assert.equal(await practice.locator("#side").textContent(), "左腿");
+      assert.equal(await practice.locator("#phase").textContent(), "换腿准备");
+      await checkPreparation();
+      await practice.locator("#phase", { hasText: "慢慢下放" }).waitFor({ timeout: 1800 });
+      assert.equal(await practice.locator("#position").textContent(), "2/4 组 · 1/1 次");
+      await practice.close();
       await page.screenshot({
         path: path.join(output, `${edition}-training-reference.png`),
         fullPage: true,
@@ -273,7 +336,7 @@ async function main() {
         path.join(output, `${edition}-unpacked`),
       );
       await page.goto(pathToFileURL(extracted).href);
-      assert.equal(await page.locator(".exercise-btn").count(), 26);
+      assert.equal(await page.locator(".exercise-btn").count(), 25);
       const illustratedExercises = await page.evaluate(() =>
         EXERCISES.filter((e) => e.illustration).map((e) => e.id),
       );

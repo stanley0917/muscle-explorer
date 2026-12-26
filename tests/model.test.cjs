@@ -27,31 +27,30 @@ const torso = [
   "单臂哑铃划船",
   "平板支撑",
   "上斜哑铃卧推",
-  "哑铃夹胸",
-  "弹力带直臂下压",
   "弹力带坐姿划船",
+  "弹力带直臂下压",
+  "哑铃夹胸",
   "死虫式",
   "墙壁俯卧撑",
 ];
 const limbs = [
-  "臀桥",
   "高脚杯深蹲",
   "罗马尼亚硬拉",
   "侧平举",
-  "站姿提踵",
+  "侧卧蚌式开合",
+  "杠铃髋推",
   "弹力带腿弯举",
   "杠铃弯举",
   "弹力带三头肌下压",
   "弹力带面拉",
-  "箭步蹲",
-  "垂直弯举",
   "靠墙天使",
   "椅上臂屈伸",
   "靠墙静蹲",
   "徒手深蹲",
+  "单腿提踵",
 ];
 test("The catalog contains the requested exercises in order with complete guidance", () => {
-  assert.equal(new Set(exercises.map((e) => e.id)).size, 26);
+  assert.equal(new Set(exercises.map((e) => e.id)).size, torso.length + limbs.length);
   assert.deepEqual(
     exercises.map((e) => [e.group, e.name]),
     [
@@ -59,7 +58,7 @@ test("The catalog contains the requested exercises in order with complete guidan
       ...limbs.map((name) => ["四肢", name]),
     ],
   );
-  const office = [torso.at(-1), ...limbs.slice(-4)];
+  const office = ["墙壁俯卧撑", "靠墙天使", "椅上臂屈伸", "靠墙静蹲", "徒手深蹲"];
   for (const e of exercises) {
     assert.equal(e.steps.length, 3);
     assert.ok(e.focus && e.note);
@@ -67,7 +66,7 @@ test("The catalog contains the requested exercises in order with complete guidan
       e.tag,
       office.includes(e.name)
         ? "办公室"
-        : e.name === "站姿提踵"
+        : e.name === "单腿提踵"
           ? "共用"
           : "力量训练",
     );
@@ -91,16 +90,17 @@ test("Reverse mappings distinguish prime targets from assisting participation", 
       "弹力带高位下拉",
       "引体向上",
       "单臂哑铃划船",
-      "弹力带直臂下压",
       "弹力带坐姿划船",
+      "弹力带直臂下压",
     ],
   );
   assert.deepEqual(
     model.reverse.triceps.primary.map((e) => e.name),
     ["弹力带三头肌下压", "椅上臂屈伸"],
   );
-  assert.equal(model.reverse.gluteMed.primary.length, 0);
-  assert.equal(model.reverse.gluteMed.secondary.length, 1);
+  assert.deepEqual(model.reverse.gluteMed.primary.map((e) => e.name), ["侧卧蚌式开合"]);
+  assert.deepEqual(model.reverse.gluteMed.secondary.map((e) => e.name), ["单腿提踵"]);
+  assert.ok(model.reverse.glutes.primary.some((e) => e.name === "杠铃髋推"));
   assert.equal(model.reverse.erectors.primary.length, 0);
   assert.ok(model.reverse.erectors.secondary.length > 0);
   for (const [id, r] of Object.entries(model.reverse)) {
@@ -142,7 +142,7 @@ test("All action roles and reverse indexes agree, secondary switch does not prom
 test("Search works across categories; no-result and empty query are deterministic", () => {
   assert.equal(
     exercises.filter((e) => model.exerciseMatches(e, "")).length,
-    26,
+    torso.length + limbs.length,
   );
   assert.equal(
     exercises.filter((e) => model.exerciseMatches(e, "不存在动作")).length,
@@ -154,7 +154,7 @@ test("Search works across categories; no-result and empty query are deterministi
   );
   assert.deepEqual(
     exercises.filter((e) => model.exerciseMatches(e, "共用")).map((e) => e.name),
-    ["站姿提踵"],
+    ["单腿提踵"],
   );
   assert.ok(
     exercises
